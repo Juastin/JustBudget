@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import * as crypto from 'crypto';
+import { buildTransactionHash } from './pdf-parser.service';
 import type { ParsedTransaction } from './pdf-parser.service';
 
 @Injectable()
@@ -11,6 +11,7 @@ export class IngCsvParserService {
 
     const delimiter = lines[0].includes(';') ? ';' : ',';
     const transactions: ParsedTransaction[] = [];
+    const seen = new Map<string, number>();
 
     for (const line of lines.slice(1)) {
       const cols = this.parseLine(line, delimiter);
@@ -30,8 +31,7 @@ export class IngCsvParserService {
       if (isNaN(amount) || !description) continue;
 
       const signedAmount = afBij === 'af' ? -amount : amount;
-      const hashInput = `${transactionDate}|${description.trim().toLowerCase()}|${signedAmount.toFixed(2)}`;
-      const hash = crypto.createHash('sha256').update(hashInput).digest('hex');
+      const hash = buildTransactionHash(transactionDate, description, signedAmount, seen);
 
       transactions.push({ transactionDate, code, description, amount: signedAmount, hash });
     }

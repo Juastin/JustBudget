@@ -1,6 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import * as crypto from 'crypto';
 
+/**
+ * Builds the dedup hash. The first occurrence of a (date, description, amount)
+ * combination within one file keeps the legacy hash, so existing data stays valid.
+ * Genuine duplicates (e.g. two identical payments on the same day that differ only
+ * in time) get an occurrence suffix so they are no longer skipped as "already imported".
+ */
+export function buildTransactionHash(
+  transactionDate: string,
+  description: string,
+  amount: number,
+  seen: Map<string, number>,
+): string {
+  const base = `${transactionDate}|${description.trim().toLowerCase()}|${amount.toFixed(2)}`;
+  const occurrence = (seen.get(base) ?? 0) + 1;
+  seen.set(base, occurrence);
+  const input = occurrence === 1 ? base : `${base}|${occurrence}`;
+  return crypto.createHash('sha256').update(input).digest('hex');
+}
+
 export interface ParsedTransaction {
   transactionDate: string; // YYYY-MM-DD
   code: string;
@@ -85,6 +104,7 @@ export class PdfParserService {
       .sort((a, b) => b.y - a.y); // descending = document order top → bottom
 
     const transactions: ParsedTransaction[] = [];
+    const seen = new Map<string, number>();
 
     for (let di = 0; di < dateItems.length; di++) {
       const dateItem = dateItems[di];
@@ -158,9 +178,7 @@ export class PdfParserService {
       const [day, month] = dateItem.str.split('-').map(Number);
       const transactionDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-      // --- Hash (matches the Python backend's algorithm) ---
-      const hashInput = `${transactionDate}|${description.trim().toLowerCase()}|${amount.toFixed(2)}`;
-      const hash = crypto.createHash('sha256').update(hashInput).digest('hex');
+      const hash = buildTransactionHash(transactionDate, description, amount, seen);
 
       transactions.push({ transactionDate, code, description, amount, hash });
     }
