@@ -1,12 +1,14 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
   "timezone": "Europe/Amsterdam",
   "schedule": ["before 6am on monday"],
   "dependencyDashboard": true,
   "prConcurrentLimit": 1,
+  "rangeStrategy": "bump",
   "packageRules": [
     {
-      "matchPackagePatterns": ["^.*"],
+      "matchPackageNames": ["*"],
       "groupName": "all dependencies",
       "groupSlug": "all-deps",
       "separateMajorMinor": false,
@@ -15,6 +17,6 @@
   ],
   "lockFileMaintenance": {
     "enabled": true,
-    "groupName": "all dependencies"
+    "schedule": ["before 6am on monday"]
   }
 }

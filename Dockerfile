@@ -1,5 +1,7 @@
 # Stage 1: build frontend
 FROM node:26-alpine AS frontend
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 WORKDIR /build
 COPY justbudget-web/package*.json ./
 RUN npm ci

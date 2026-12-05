@@ -1,0 +1,37 @@
+name: PR build check
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Build API
+        working-directory: justbudget-api
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build web
+        working-directory: justbudget-web
+        run: |
+          npm ci
+          npm run build
+
+      # Verifies the production image still builds (nothing is pushed)
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false

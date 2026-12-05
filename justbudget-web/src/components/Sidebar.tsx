@@ -113,7 +113,7 @@ export default function Sidebar() {
       </nav>
 
       <div className="px-4 py-4 border-t border-gray-700">
-        <p className="text-xs text-gray-500">augustus 2026</p>
+        <p className="text-xs text-gray-500">v{__APP_VERSION__}</p>
       </div>
     </>
   );
